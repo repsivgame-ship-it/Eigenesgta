@@ -4,3 +4,5 @@ Third-person mode confirmed; character visible on foot; C no longer toggles view
 Visual rendering and indoor framing not tested. No other gameplay systems changed.
 
 0.10 menu validation: Node syntax checks on menu.js and game.js passed. Isolated browser render with embedded artwork at 1280x720 and 900x405 passed. Settings/Controls and Credits open and close correctly, no JavaScript page errors. The test simulated engine readiness; actual WebGL gameplay was not tested.
+
+0.11: Node syntax checks passed for game.js, harbor.js and menu.js. Python syntax check passed for build_offline.py. Real browser test attempted but navigation was blocked by the execution environment (ERR_BLOCKED_BY_ADMINISTRATOR), both localhost and routed test URL. No gameplay or audio playback verification. External audio files not bundled. All existing 0.10 files are preserved; new boat geometry and interior are prototype assets.

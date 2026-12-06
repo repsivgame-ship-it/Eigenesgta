@@ -1,1 +1,1 @@
-window.WH_PIPER_READY=true;
+window.WH_PIPER_READY=false;
