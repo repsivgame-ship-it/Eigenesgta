@@ -1,7 +1,3 @@
-# WESTHAVEN / Harbor Stories
+# WESTHAVEN 0.10 / Harbor Stories
 
-Version 0.10 menu update. This private repository currently contains the menu source only; the engine, game logic, artwork, 3D assets and audio are in the separate full project ZIP.
-
-To apply to the existing 0.9 source, place `menu.js` next to `index.html`, then include `<script src="menu.js"></script>` immediately before the game script, after the `#message` element. The existing game sets the loading progress and enables Story once assets are loaded. The menu also supports embedded `window.WH_DATA` artwork.
-
-The full 0.10 ZIP includes this menu integration and the existing third-person game. No public deployment has been made.
+Original 0.10 game source, engine and menu artwork. Asset transfer incomplete: GLB, WAV and environment textures still required in assets/. Full project ZIP contains those files. Do not treat this repository as a playable build until all assets are present.

@@ -1,0 +1,1 @@
+window.WH_PIPER_READY=true;
