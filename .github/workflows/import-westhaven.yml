@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'Westhaven-0.11.part*'
+      - '.github/workflows/import-westhaven.yml'
   release:
     types: [published]
   workflow_dispatch:
@@ -30,7 +31,13 @@ jobs:
           if [[ -f Westhaven-0.11.part01 && -f Westhaven-0.11.part02 && -f Westhaven-0.11.part03 ]]; then
             cat Westhaven-0.11.part{01,02,03} > /tmp/Westhaven.zip
           elif gh release view westhaven-0.11-import >/dev/null 2>&1; then
-            gh release download westhaven-0.11-import --pattern Westhaven-0.11.zip --output /tmp/Westhaven.zip
+            mkdir -p /tmp/westhaven-release
+            gh release download westhaven-0.11-import --pattern 'Westhaven-0.11.*' --dir /tmp/westhaven-release
+            if [[ -f /tmp/westhaven-release/Westhaven-0.11.zip ]]; then
+              cp /tmp/westhaven-release/Westhaven-0.11.zip /tmp/Westhaven.zip
+            else
+              cat /tmp/westhaven-release/Westhaven-0.11.part{01,02,03} > /tmp/Westhaven.zip
+            fi
           else
             echo 'Waiting for complete release archive or all three parts.'
             exit 0
