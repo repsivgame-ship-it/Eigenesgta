@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'Westhaven-0.11.part*'
+  release:
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,19 +14,27 @@ concurrency:
   cancel-in-progress: false
 jobs:
   import:
+    if: github.event_name != 'release' || github.event.release.tag_name == 'westhaven-0.11-import'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Validate and extract game archive
         id: extract
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ ! -f Westhaven-0.11.part01 || ! -f Westhaven-0.11.part02 || ! -f Westhaven-0.11.part03 ]]; then
-            echo "All three parts are required."
+          if [[ -f Westhaven-0.11.part01 && -f Westhaven-0.11.part02 && -f Westhaven-0.11.part03 ]]; then
+            cat Westhaven-0.11.part{01,02,03} > /tmp/Westhaven.zip
+          elif gh release view westhaven-0.11-import >/dev/null 2>&1; then
+            gh release download westhaven-0.11-import --pattern Westhaven-0.11.zip --output /tmp/Westhaven.zip
+          else
+            echo 'Waiting for complete release archive or all three parts.'
             exit 0
           fi
-          cat Westhaven-0.11.part{01,02,03} > /tmp/Westhaven.zip
           echo '39301488ba096b8e62235e44e282dda8a6b4b6adda192f56c91a2d68524e2fd1  /tmp/Westhaven.zip' | sha256sum -c -
           python - <<'PY'
           import zipfile, pathlib, stat
@@ -45,8 +55,9 @@ jobs:
           test -f assets/real-person.glb
           cp README-0.11.md README.md
           git add -- assets index.html game.js engine.js menu.js harbor.js voice-ready.js offline-template.html build_offline.py README.md README-0.11.md README.txt AUDIO-SOURCES.md TEST_REPORT.txt THREE-LICENSE.txt START_WINDOWS.bat GENERATE_PIPER_WINDOWS.bat generate_piper.py dialogues.json
-          git rm -- Westhaven-0.11.part{01,02,03}
+          git rm --ignore-unmatch -- Westhaven-0.11.part{01,02,03}
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then exit 0; fi
           git commit -m "Import complete Westhaven 0.11 game and original assets"
           git push origin main
