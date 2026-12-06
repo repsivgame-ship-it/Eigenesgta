@@ -1,0 +1,6 @@
+WESTHAVEN 0.9 — Third-person only
+Browser logic test with actual Three.js scene and imported models, using a non-rendering renderer substitute. All assets loaded.
+Third-person mode confirmed; character visible on foot; C no longer toggles view; camera button absent. Walking, vehicle entry, driving (~16.15 m), vehicle exit and medical call passed.
+Visual rendering and indoor framing not tested. No other gameplay systems changed.
+
+0.10 menu validation: Node syntax checks on menu.js and game.js passed. Isolated browser render with embedded artwork at 1280x720 and 900x405 passed. Settings/Controls and Credits open and close correctly, no JavaScript page errors. The test simulated engine readiness; actual WebGL gameplay was not tested.
