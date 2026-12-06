@@ -1,8 +1,9 @@
 /* WESTHAVEN 0.10 | Main menu. Requires the existing 0.9 project and assets/cover.jpg. */
 (()=>{
 const root=document.getElementById('message');if(!root)return;
+const cover=window.WH_DATA?.['cover.jpg']||'assets/cover.jpg';
 const css=document.createElement('style');css.textContent=`
-#message{z-index:20;overflow:hidden;padding:0!important;gap:0!important;background:linear-gradient(90deg,#0b0b17 0%,#11101edb 25%,#15102048 57%,transparent 100%),linear-gradient(0deg,#090a15ce 0%,transparent 40%),url('assets/cover.jpg') center/cover no-repeat!important;isolation:isolate;color:#fff}
+#message{z-index:20;overflow:hidden;padding:0!important;gap:0!important;background:linear-gradient(90deg,#0b0b17 0%,#11101edb 25%,#15102048 57%,transparent 100%),linear-gradient(0deg,#090a15ce 0%,transparent 40%),url('${cover}') center/cover no-repeat!important;isolation:isolate;color:#fff}
 #message.hidden{display:none!important}
 #message .wh-shell{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(22px,6vw,88px);gap:clamp(12px,3vh,30px)}
 #message .wh-wordmark{font-family:Impact,'Arial Black',system-ui,sans-serif;font-size:clamp(47px,7vw,100px);font-weight:950;line-height:.83;letter-spacing:-.055em;text-shadow:0 6px 36px #0007}
