@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 const out='capture';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
 const ctx=await browser.newContext({viewport:{width:960,height:540},recordVideo:{dir:out,size:{width:960,height:540}}});
-const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/texture|image|GLTFLoader/i.test(m.text()))errors.push(m.text());});
 try{
  await p.goto('http://127.0.0.1:4173',{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.gameReady||window.assetError,{},{timeout:120000});
