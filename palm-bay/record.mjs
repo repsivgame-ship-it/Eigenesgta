@@ -11,7 +11,7 @@ try{
  const report=await p.evaluate(()=>({...window.assetReport,buildings:window.palmBay.buildings.length,people:window.palmBay.people.length,traffic:window.palmBay.traffic.length}));
  console.log('ASSETS',JSON.stringify(report));await p.waitForTimeout(1400);
  await p.screenshot({path:out+'/street.png'});
- await p.keyboard.press('KeyC');await p.waitForTimeout(3400);await p.screenshot({path:out+'/overview.png'});
+ await p.keyboard.press('KeyC');await p.waitForTimeout(3400);await p.screenshot({path:out+'/overview.png'});await p.evaluate(()=>{window.palmBay.player.position.set(-110,0,-410)});await p.waitForTimeout(1700);await p.screenshot({path:out+'/downtown.png'});await p.evaluate(()=>{window.palmBay.player.position.set(55,0,5)});await p.waitForTimeout(1700);await p.screenshot({path:out+'/beach.png'});await p.evaluate(()=>{window.palmBay.player.position.set(10,0,13)});
  await p.keyboard.press('KeyC');await p.waitForTimeout(1000);
  const start=await p.evaluate(()=>window.palmBay.player.position.z);
  await p.keyboard.down('KeyW');await p.waitForFunction(s=>window.palmBay.player.position.z<s-1.0,start,{timeout:35000});await p.keyboard.up('KeyW');
