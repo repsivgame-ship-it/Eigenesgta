@@ -13,7 +13,8 @@ def save(name,url):
     print(name,len(b),flush=True)
     return {"name":name,"source":url,"bytes":len(b)}
 q="https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/"
-extra={"male":q+"modular_men/Casual.glb","female":q+"modular_women/Casual.glb","male2":q+"modular_men/Casual2.glb","beach":q+"modular_men/Beach.glb","female2":q+"modular_women/Formal.glb","lamp":q+"street_pack/Streetlight_Single.glb","dock":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/pirate-kit/structure-platform-dock.glb","chair":base+"props/k-furniture-loungechairrelax.glb","bench":base+"buildings/k-retro-urban-detail-bench.glb"}
+characters="https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/"
+extra={"male":characters+"Male/Casual_Hoodie.glb","female":characters+"Female/Casual.glb","male2":characters+"Male/Casual_2.glb","beach":characters+"Male/Beach.glb","female2":characters+"Female/Formal.glb","lamp":q+"street_pack/Streetlight_Single.glb","dock":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/pirate-kit/structure-platform-dock.glb","chair":base+"props/k-furniture-loungechairrelax.glb","bench":base+"buildings/k-retro-urban-detail-bench.glb"}
 urls={k:base+v for k,v in paths.items()};urls.update(extra)
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex: report=list(ex.map(lambda x:save(x[0],x[1]),urls.items()))
 # The CC0 Miami kit is an optional additional source, not a local replacement mesh.
