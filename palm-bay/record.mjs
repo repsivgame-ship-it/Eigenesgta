@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
 const out='capture';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
-const ctx=await browser.newContext({viewport:{width:1280,height:720},recordVideo:{dir:out,size:{width:1280,height:720}}});
+const ctx=await browser.newContext({viewport:{width:960,height:540},recordVideo:{dir:out,size:{width:960,height:540}}});
 const p=await ctx.newPage();const errors=[];p.on('pageerror',e=>errors.push(String(e)));
 try{
  await p.goto('http://127.0.0.1:4173',{waitUntil:'domcontentloaded'});
@@ -14,7 +14,7 @@ try{
  await p.keyboard.press('KeyC');await p.waitForTimeout(3400);await p.screenshot({path:out+'/overview.png'});
  await p.keyboard.press('KeyC');await p.waitForTimeout(1000);
  const start=await p.evaluate(()=>window.palmBay.player.position.z);
- await p.keyboard.down('KeyW');await p.waitForTimeout(2000);await p.keyboard.up('KeyW');
+ await p.keyboard.down('KeyW');await p.waitForFunction(s=>window.palmBay.player.position.z<s-1.0,start,{timeout:35000});await p.keyboard.up('KeyW');
  const walked=await p.evaluate(s=>window.palmBay.player.position.z<s-.5,start);if(!walked)throw Error('Walking did not move');
  await p.keyboard.press('KeyE');await p.waitForTimeout(400);const entered=await p.evaluate(()=>window.palmBay.mode==='drive');if(!entered)throw Error('Entering car failed');
  await p.keyboard.press('KeyM');await p.keyboard.down('KeyW');await p.waitForTimeout(6500);await p.keyboard.up('KeyW');await p.waitForTimeout(500);
