@@ -1,0 +1,17 @@
+name: Palm Bay trailer music
+on:
+  push:
+    branches: [palm-bay-asset-edition]
+    paths: ['.github/workflows/palm-bay-trailer-music.yml']
+jobs:
+  music:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch licensed soundtrack
+        run: |
+          curl -L --fail --retry 2 'https://www.scottbuckley.com.au/library/wp-content/uploads/2020/04/sb_twilightecho.mp3' -o twilight-echo.mp3
+          file twilight-echo.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trailer-soundtrack
+          path: twilight-echo.mp3
