@@ -51,7 +51,7 @@ function regionFloor(x,z,width,height,color,y=.002){mapShapes.push({kind:'rect',
 regionFloor(-465,-760,1090,2200,'#c7bea9',-.04);
 regionFloor(-1230,-760,500,2200,'#83936b',-.035);
 regionFloor(-742,-1490,505,530,'#7f956b',.004);
-regionFloor(-760,40,430,480,'#a4a5a3',.005);
+regionFloor(-760,40,430,480,'#a4a5a3',.005);regionFloor(-954,55,47,520,'#527f87',.018);
 for(const [x,z,rx,rz] of ponds)ellipse(x,z,rx,rz,'#698e81',.012);
 for(const e of landIslands){ellipse(e.x,e.z,e.rx,e.rz,'#dfc79d',.045);ellipse(e.x,e.z,e.rx*.87,e.rz*.87,'#a2b17b',.048);}
 const hillGeo=new T.PlaneGeometry(500,2200,40,110);hillGeo.rotateX(-Math.PI/2);const hp=hillGeo.attributes.position;for(let n=0;n<hp.count;n++)hp.setY(n,elevation(hp.getX(n)-1230,hp.getZ(n)-760)-.012);hillGeo.computeVertexNormals();const hills=new T.Mesh(hillGeo,new T.MeshStandardMaterial({color:'#899b70',flatShading:true,roughness:1}));hills.position.set(-1230,0,-760);hills.receiveShadow=true;scene.add(hills);
@@ -65,7 +65,7 @@ function road(x,z,w,h,horizontal=false){mapRoads.push({x,z,w,h});const m=floor(x
 road(3,-760,28,2200);
 for(let x=-100;x>=-900;x-=100){const end=x<-480?-1240:-1860;road(x,(340+end)/2,15,340-end);paving(x-10,(340+end)/2,4,340-end);paving(x+10,(340+end)/2,4,340-end);}
 for(let z=270;z>-1810;z-=105){const width=z<-1240?490:970;road(-width/2,z,width,15,true);paving(-width/2,z+10,width,4);paving(-width/2,z-10,width,4);}
-function linkRoad(a,b,width=14){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);const m=floor((a[0]+b[0])/2,(a[1]+b[1])/2,width,len,'#77777a',.083);m.rotation.z=-Math.atan2(dx,dz);mapRoads.push({line:[a,b],width});return m;}
+function linkRoad(a,b,width=14){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);const m=floor((a[0]+b[0])/2,(a[1]+b[1])/2,width,len,'#77777a',.083);m.rotation.z=Math.atan2(dx,dz);mapRoads.push({line:[a,b],width});return m;}
 for(const [a,b] of bridges)linkRoad(a,b,13);
 linkRoad([3,-535],[62,-535],14);
 for(const e of landIslands){linkRoad([e.x,e.z-e.rz*.72],[e.x,e.z+e.rz*.72],10);linkRoad([e.x-e.rx*.68,e.z],[e.x+e.rx*.68,e.z],9);}
@@ -100,9 +100,10 @@ async function setup(){
  const palms=[assets.palm,assets.palm2,assets.palm3,assets.palm4];
  // Port: warehouses, yard equipment, container rows, concrete loading areas.
  for(let x=-925;x<-590;x+=66){for(let z=-170;z<250;z+=105){build(choose([assets.factory1,assets.factory2,assets.factory3,assets.factory4,assets.factory5]),x,z,9+rand()*12,38,Math.PI/2,choose(['#b9b1a3','#e0c1a8','#a8b8b8']));for(let j=0;j<4;j++)stat(choose([assets.container1,assets.container2]),x+18+j*4.5,z+29,2.7,{tint:choose(['#ab6454','#508997','#bfa261']),rotation:Math.PI/2});}}
- stat(assets.watertower,-820,240,23);
+ stat(assets.watertower,-820,240,23);for(let z=-170;z<270;z+=60){stat(assets.dock,-933,z,2.1,{rotation:Math.PI/2,width:15});stat(choose([assets.tug,assets.boat2,assets.houseboat]),-953,z+9,3+rand()*2,{rotation:Math.PI});}stat(assets.cargo,-953,248,9,{width:47,rotation:0});
  // Wetlands and pine ridge: distinct vegetation, rocky uplands and ponds.
- for(let n=0;n<460;n++){let x=-960-rand()*470,z=300-rand()*2090;stat(choose([assets.pine,assets.tree,assets.tree2,assets.rock,assets.rock2]),x,z,4+rand()*8,{rotation:rand()*6.28});}
+ const trails=[];for(let j=0;j<20;j++){const z=270-j*105,x=-1200+65*Math.sin(j*.52);trails.push([x,z]);}for(let j=1;j<trails.length;j++){const a=trails[j-1],b=trails[j];mapRoads.push({line:[a,b],width:6});const pts=[],inds=[];for(let t=0;t<=20;t++){let x=T.MathUtils.lerp(a[0],b[0],t/20),z=T.MathUtils.lerp(a[1],b[1],t/20);for(const off of [-3,3])pts.push(x+off,elevation(x+off,z)+.08,z);if(t){let n=t*2;inds.push(n-2,n-1,n,n-1,n+1,n);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(inds);g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#b8a784',side:T.DoubleSide}));m.receiveShadow=true;scene.add(m);}
+ for(let n=0;n<460;n++){let x=-1000-rand()*440,z=300-rand()*2090;if(Math.abs(x-(-1200+65*Math.sin((270-z)/105*.52)))<11)continue;stat(choose([assets.pine,assets.tree,assets.tree2,assets.rock,assets.rock2]),x,z,4+rand()*8,{rotation:rand()*6.28});}
  for(let n=0;n<330;n++){let x=-505-rand()*470,z=-1275-rand()*520;if(ponds.some(([px,pz,rx,rz])=>inEllipse(x,z,{x:px,z:pz,rx,rz})))continue;stat(choose([assets.reeds,assets.grass,assets.bush,assets.tree2]),x,z,.7+rand()*3.8,{rotation:rand()*6.28});}
  for(const [x,z,rx,rz] of ponds){stat(assets.airboat,x,z,1.8,{rotation:rand()*6.28});for(let j=0;j<25;j++){let t=rand()*6.28;stat(assets.reeds,x+Math.cos(t)*rx,z+Math.sin(t)*rz,1.2+rand(),{rotation:t});}}
  // Keys: waterfront villas, marinas, palms and boats on distinct linked islands.
@@ -155,7 +156,7 @@ function toggleMap(){mapOpen=!mapOpen;$('mapPanel').hidden=!mapOpen;if(mapOpen&&
 $('mini').onclick=toggleMap;$('mapClose').onclick=toggleMap;full.onclick=e=>{const r=full.getBoundingClientRect(),k=Math.min(full.width/MAP.w,full.height/MAP.h),ox=(full.width-MAP.w*k)/2,oy=(full.height-MAP.h*k)/2;waypoint={x:MAP.x+((e.clientX-r.left)*full.width/r.width-ox)/k,z:MAP.z+((e.clientY-r.top)*full.height/r.height-oy)/k};if(player)drawFull(car||player);};
 addEventListener('keydown',e=>{if(e.code==='Tab'){e.preventDefault();if(!e.repeat)toggleMap();}});
 const clock=new T.Clock(),target=new T.Vector3(),desired=new T.Vector3(),forward=new T.Vector3(),right=new T.Vector3(),move=new T.Vector3();let lastMap=0,lastShadow=-5;
-function blocked(x,z){return x>WORLD.maxX||x<WORLD.minX||z<WORLD.minZ||z>WORLD.maxZ||!landAt(x,z)||ponds.some(([px,pz,rx,rz])=>inEllipse(x,z,{x:px,z:pz,rx,rz}))||colliders.some(b=>x>b.min.x-.4&&x<b.max.x+.4&&z>b.min.z-.4&&z<b.max.z+.4);}
+function blocked(x,z){return x>WORLD.maxX||x<WORLD.minX||z<WORLD.minZ||z>WORLD.maxZ||!landAt(x,z)||(Math.abs(x+954)<23.5&&Math.abs(z-55)<260)||ponds.some(([px,pz,rx,rz])=>inEllipse(x,z,{x:px,z:pz,rx,rz}))||colliders.some(b=>x>b.min.x-.4&&x<b.max.x+.4&&z>b.min.z-.4&&z<b.max.z+.4);}
 function tick(){requestAnimationFrame(tick);const dt=Math.min(.35,clock.getDelta()),time=clock.elapsedTime;seaMat.uniforms.time.value=time;if(!player)return;
  for(const p of people){const near=p.position.distanceToSquared(player.position)<260*260;p.visible=near;if(near&&p.anim)p.anim.mix.update(dt);}if(player.anim)player.anim.mix.update(dt);
  for(const p of people){p.position.z+=p.userData.dir*dt*1.05;if(p.position.z>WORLD.maxZ)p.position.z=WORLD.minZ+5;if(p.position.z<WORLD.minZ)p.position.z=WORLD.maxZ-5;}
