@@ -73,7 +73,7 @@ linkRoad([-500,-1240],[-900,-1240],12);
 linkRoad([-500,-1700],[-760,-1780],10);
 let player,car=null,mode='walk',yaw=0,pitch=.12,keys={},joy={x:0,y:0},mission=false,cash=0,vel=0,overview=false;
 async function setup(){
- await Promise.all(names.map(load));
+ await Promise.all(names.map(load));let optionalNames=[];try{optionalNames=await fetch('./assets/optional.json').then(r=>r.json());}catch{}await Promise.allSettled(optionalNames.map(load));optionalNames=optionalNames.filter(k=>assets[k]);
  let miami=null;try{miami=await loader.loadAsync('./assets/miami.glb')}catch{}
  let front=[];
  if(miami){for(const key of ['deco_hotel_3f','deco_apartments_4f','corner_bodega_2f','cafe_cuban_2f','modern_condo_8f']){const o=miami.scene.getObjectByName(key)||miami.scene.children.find(n=>n.name.toLowerCase().includes(key));if(o)front.push({scene:o});}}
@@ -86,22 +86,22 @@ async function setup(){
  const placed=new Map(),usedTypes=new Set();
  function build(source,x,z,h,w,rot,tint){usedTypes.add(source);const b=stat(source,x,z,h,{rotation:rot,width:w,tint});buildings.push(b);const bb=new T.Box3().setFromObject(b);colliders.push(bb);mapBuildings.push({x:bb.min.x,z:bb.min.z,w:bb.max.x-bb.min.x,h:bb.max.z-bb.min.z});placed.set(Math.round(x)+','+Math.round(z),b);return b;}
  // Each stretch has a curated architectural identity and a shuffled, non-repeating model deck.
- const coastalColors=['#f5d6be','#e9a6b8','#a7d8d1','#f6e5cc','#e2c5e7','#f2ca8b','#c4d4e5','#f2b8a5'];
- const designDeck=[...front,...facades,...special.slice(0,7),...shops];let deck=[],previous=null;
+ const curatedHotels=['pinkHotel','aquaHotel','yellowHotel','decoApartment','decoHouse'].map(k=>assets[k]).filter(Boolean);const coastalColors=['#f5d6be','#e9a6b8','#a7d8d1','#f6e5cc','#e2c5e7','#f2ca8b','#c4d4e5','#f2b8a5'];
+ const designDeck=[...curatedHotels,...front,...facades,...special.slice(0,7),...shops];let deck=[],previous=null;
  function nextDesign(pool){if(!deck.length){deck=[...new Set(pool)];for(let n=deck.length-1;n>0;n--){const j=Math.floor(rand()*(n+1));[deck[n],deck[j]]=[deck[j],deck[n]];}}let src=deck.pop();if(src===previous&&deck.length){deck.unshift(src);src=deck.pop();}previous=src;return src;}
  const landmarkSites=[];
  for(let block=0;block<20;block++){const center=217.5-block*105;
  const historic=block>=1&&block<=5,modern=block>=6&&block<=11;
- const pool=historic?[...front,...facades,...special.slice(1,7)]:modern?[...front.slice(3),...shops,...facades.slice(8),...special.slice(0,7)]:designDeck;
+ const pool=historic?[...curatedHotels,...front,...facades,...special.slice(1,7)]:modern?[...front.slice(3),...shops,...facades.slice(8),...special.slice(0,7)]:designDeck;
  deck=[];
  // Four designed parcels per block: frontage is tightly knit, rooflines and heights deliberately alternate.
  const slots=[{z:29,w:19},{z:8,w:20},{z:-13,w:19},{z:-34,w:17}];
  for(let k=0;k<slots.length;k++){const slot=slots[k];
  if((block===4&&k===1)||(block===10&&k===2)||(block===15&&k===0)){landmarkSites.push({x:-26,z:center+slot.z});continue;}
- const hero=[front[0],facades[8],front[2],front[3]];
+ const hero=[assets.pinkHotel||front[0],assets.aquaHotel||facades[8],assets.yellowHotel||front[2],assets.decoApartment||front[3]];
  const src=block===2?hero[k]:nextDesign(pool);
- const isHotel=front.includes(src);
- const h=block===2?[15.5,12,8.5,10.5][k]:isHotel?(src===front[4]?23:9+rand()*7):modern?10+rand()*17:7+rand()*10;
+ const isHotel=front.includes(src)||curatedHotels.includes(src);
+ const h=block===2?[15.5,13,11.5,14.5][k]:isHotel?(src===front[4]?23:9+rand()*7):modern?10+rand()*17:7+rand()*10;
  const x=-25-(k%2?1.5:0)-rand()*1.8,z=center+slot.z;
  const col=coastalColors[(block*3+k*2)%coastalColors.length];
  const bb=build(src,x,z,h,slot.w,Math.PI/2,col);
@@ -113,7 +113,7 @@ async function setup(){
  for(let row=0;row<9;row++){const x=-53-row*100;for(let block=0;block<20;block++){const z=217.5-block*105;const downtown=(row>=1&&row<=4&&block>=3&&block<=12),residential=row>=5||block<2||block>16;const park=(row+block*3)%17===0;
  if(zone(x,z)==='Mangrove Marsh'||zone(x,z)==='Harbor Point')continue;
  if(park){ellipse(x,z,27,34,'#a8b789',.01);for(let j=0;j<20;j++){stat(choose([assets.palm,assets.palm2,assets.palm3,assets.palm4,assets.tree,assets.tree2]),x-24+rand()*48,z-32+rand()*64,4+rand()*6,{rotation:rand()*6.28});}stat(assets.statue,x,z,5.3);continue;}
- let pool=residential?[...houses,...facades.slice(0,8)]:downtown?[...towers,...towers,...special.slice(0,7),...shops]:[...facades,...shops,...special.slice(1,7)];
+ let pool=residential?[...houses,...[assets.medVilla,assets.decoHouse].filter(Boolean),...facades.slice(0,8)]:downtown?[...towers,...towers,...[assets.decoTower,assets.decoApartment].filter(Boolean),...special.slice(0,7),...shops]:[...facades,...shops,...special.slice(1,7)];
  deck=[];const n=residential?3:2;
  for(let a=0;a<(row===0?1:2);a++)for(let b=0;b<n;b++){const bx=x-18+a*35+(rand()-.5)*8,bz=z-30+b*(60/(n-1))+(rand()-.5)*8;
  let src=nextDesign(pool),isTower=towers.includes(src);let h=residential?4.8+rand()*6:downtown?(isTower?29+Math.pow(rand(),1.4)*61:12+rand()*23):9+rand()*20;let w=residential?13+rand()*10:20+rand()*10;
@@ -139,15 +139,15 @@ async function setup(){
  for(let j=0;j<8;j++){stat(choose([assets.boat,assets.boat2,assets.boat3]),105+rand()*35,-80-j*35,2+rand()*2,{rotation:rand()*6.28});}
  stat(assets.cargo,150,-1500,12,{rotation:Math.PI/2,width:65});stat(assets.tug,125,-1535,5,{rotation:Math.PI/2});
  for(let z=292,i=0;z>-1820;z-=15,i++){stat(choose(palms),22.5,z,6.7+rand()*3.5,{rotation:rand()*6.28});stat(choose(palms),-15,z-8,6+rand()*3,{rotation:rand()*6.28});
- if(i%2===0){stat(i%4===0?assets.roadlamp:assets.lamp,17.4,z+4,5.3,{rotation:Math.PI/2});stat(assets.bench,24,z-5,.85,{rotation:Math.PI/2,tint:'#b89b81'});}
+ if(i%2===0){stat(i%4===0?(assets.decoLamp||assets.roadlamp):assets.lamp,17.4,z+4,5.3,{rotation:Math.PI/2});stat(assets.bench,24,z-5,.85,{rotation:Math.PI/2,tint:'#b89b81'});}
  if(i%3===0){stat(assets.planter,-12,z+3,.8,{rotation:rand()*6.28});stat(assets.bush,-12,z+3,1.1,{tint:'#729150'});stat(assets.flower,-12.1,z+2.6,.55,{rotation:rand()*6.28});stat(assets.potted,-17,z-3,1.25,{rotation:rand()*6.28});}
  if(i%5===0){stat(assets.trafficlight,15.2,z,4.2,{rotation:Math.PI/2});}
  // Street cafes as clusters of imported tables, chairs and umbrellas.
- if(i%4!==1){for(let j=0;j<(i%3===0?3:2);j++){const zz=z+j*3.1;stat(choose([assets.parasol,assets.parasol2]),-18,zz,2.4,{tint:choose(palette)});stat(assets.table,-18,zz,.78,{rotation:rand()*6.28});stat(assets.seat,-17.1,zz,.84,{rotation:Math.PI/2});stat(assets.seat,-18.9,zz,.84,{rotation:-Math.PI/2});}}
+ if(i%4!==1){for(let j=0;j<(i%3===0?3:2);j++){const zz=z+j*3.1;if(assets.cafeSet&&i%3===0){stat(assets.cafeSet,-18,zz,2.65,{rotation:rand()*6.28});continue;}stat(choose([assets.parasol,assets.parasol2]),-18,zz,2.4,{tint:choose(palette)});stat(assets.table,-18,zz,.78,{rotation:rand()*6.28});stat(assets.seat,-17.1,zz,.84,{rotation:Math.PI/2});stat(assets.seat,-18.9,zz,.84,{rotation:-Math.PI/2});}}
  // Beach clusters separated by open sand, with loungers and shaded areas.
- if(i%5!==3){for(let j=0;j<(i%3===0?4:3);j++){const bx=32+j*10+rand()*7,bz=z-7+rand()*13;const col=choose(palette);stat(choose([assets.parasol,assets.parasol2]),bx,bz,2.4,{tint:col,rotation:rand()*6.28});stat(assets.chair,bx+1.5,bz-1,.85,{rotation:Math.PI/2,tint:'#f8e9d8'});stat(assets.chair,bx-1.5,bz+1,.85,{rotation:Math.PI/2,tint:col});}}
+ if(i%5!==3){for(let j=0;j<(i%3===0?4:3);j++){const bx=32+j*10+rand()*7,bz=z-7+rand()*13;const col=choose(palette);if(assets.beachSet&&i%3!==1){stat(assets.beachSet,bx,bz,2.7,{rotation:rand()*6.28});continue;}stat(choose([assets.parasol,assets.parasol2]),bx,bz,2.4,{tint:col,rotation:rand()*6.28});stat(assets.chair,bx+1.5,bz-1,.85,{rotation:Math.PI/2,tint:'#f8e9d8'});stat(assets.chair,bx-1.5,bz+1,.85,{rotation:Math.PI/2,tint:col});}}
  if(i%3===0){for(let j=0;j<5;j++){stat(assets.grass,29+rand()*8,z+rand()*9,.55+rand()*.65,{rotation:rand()*6.28,tint:'#a7a05f'});if(j%2===0)stat(choose([assets.bush,assets.flower2,assets.flower3]),24+rand()*3,z+rand()*8,.6+rand()*.5);}}if(i%11===1){stat(assets.market,29,z,2.7,{rotation:Math.PI/2,tint:'#ecc3a0'});stat(assets.drinks,29,z+4,2.6,{rotation:Math.PI/2,tint:'#a8d7ce'});}if(i%5===1)stat(assets.signstreet,-11,z,2.6,{rotation:Math.PI/2});
- if(i%8===0){stat(assets.towerwatch,60,z+7,5.0,{rotation:Math.PI/2,tint:'#93c9c4'});stat(assets.stairs,27,z+4,1.0,{rotation:Math.PI/2});}
+ if(i%8===0){stat(assets.lifeGuard||assets.towerwatch,60,z+7,5.0,{rotation:Math.PI/2,tint:'#93c9c4'});stat(assets.stairs,27,z+4,1.0,{rotation:Math.PI/2});}
  if(i%12===0){for(let j=0;j<5;j++){const dock=stat(assets.dock,85+j*10,z-3,2.6,{rotation:Math.PI/2,width:11});dock.position.y=-1.1;}}
  }
  const charModels=[assets.female,assets.female2,assets.male,assets.male2,assets.beach];
@@ -157,19 +157,19 @@ async function setup(){
  ['car1',1.36],['car2',1.17],['car3',1.22],['car4',1.42],['car5',1.47],['qSUV',1.95],
  ['v-coupe',1.36],['v-hatch',1.49],['v-sedan',1.48],['v-suv',1.9],['v-luxury',1.85],
  ['v-van',2.18],['v-delivery',2.8],['v-flatbed',2.6],['v-truck',3.0],['v-taxi2',1.55],
- ['v-ambulance',2.55],['v-garbage',3.2],['v-firetruck',3.0],['v-police',1.55],['v-race',1.15]];
+ ['v-ambulance',2.55],['v-garbage',3.2],['v-firetruck',3.0],['v-police',1.55],['v-race',1.15],...([['retroConvertible',1.35],['retroMuscle',1.38],['retroWedge',1.21],['retroClassic',1.38],['classicOpen',1.34]].filter(([k])=>assets[k]))];
  const paint=['#d97691','#52aaad','#efad54','#b58dd9','#f3e8d2','#4e6376','#de7562','#8aa59b','#c6bdad','#385e80','#b7c971','#d7dbe6'];
  const common=roster.filter(([key])=>!['v-firetruck','v-garbage','v-race','v-ambulance','v-flatbed','v-truck'].includes(key));
  const seenVehicles=new Set();
  function addCar(spec,x,z,dir,speed){let [key,h]=spec;const color=/taxi/i.test(key)?'#eab64c':choose(paint);const p=instantiate(assets[key],x,z,h,{tint:color,rotation:dir===-1?Math.PI:0});p.userData.dir=dir;p.userData.speed=speed;p.userData.model=key;traffic.push(p);seenVehicles.add(key);return p;}
  // The camera's first street view gets every silhouette in a deliberate, believable order.
- const showcase=['car2','v-suv','v-sedan','car3','v-van','qSUV','v-coupe','v-taxi2','v-hatch','v-luxury','v-delivery','car4','v-police','v-race','car1','v-ambulance'];
+ const showcase=[assets.retroWedge?'retroWedge':'car2','v-suv',assets.retroClassic?'retroClassic':'v-sedan',assets.retroMuscle?'retroMuscle':'car3','v-van','qSUV',assets.retroConvertible?'retroConvertible':'v-coupe','v-taxi2','v-hatch','v-luxury','v-delivery',assets.classicOpen?'classicOpen':'car4','v-police','v-race','car1','v-ambulance'];
  for(let j=0;j<showcase.length;j++){let key=showcase[j],spec=roster.find(a=>a[0]===key);addCar(spec,j%2?7:-1,65-j*10,j%2?-1:1,4+rand()*4);}
  for(let j=0;j<80;j++){const spec=j<roster.length?roster[j]:choose(common);addCar(spec,j%2?7:-1,-120-(j%40)*41,j%2?-1:1,4+rand()*6);}
  // Parked vehicles at different districts, not only along the main avenue.
  for(let j=0;j<24;j++){const x=j<12?-91:-191,z=42-(j%12)*33;addCar(choose(common),x,z,-1,0);}
  for(let j=0;j<9;j++){addCar(choose(roster.filter(a=>/delivery|flatbed|truck|garbage|van/.test(a[0]))),-690-j*13,12+(j%3)*16,1,0);}
- window.assetReport={loaded:names.length,miami:front.length,externalOnly:true,characterAnimations:assets.male.animations.map(a=>a.name),worldLength:2140,worldWidth:2030,regions:zones.length,roadSegments:mapRoads.length,buildingTypes:usedTypes.size,vehicleTypes:seenVehicles.size,staticChunks:chunks.size};
+ window.assetReport={loaded:names.length+optionalNames.length,curatedModels:optionalNames,miami:front.length,externalOnly:true,characterAnimations:assets.male.animations.map(a=>a.name),worldLength:2140,worldWidth:2030,regions:zones.length,roadSegments:mapRoads.length,buildingTypes:usedTypes.size,vehicleTypes:seenVehicles.size,staticChunks:chunks.size};
  // Batch imported static meshes in spatial chunks, preserving their source geometry and texture maps.
  let batches=0;for(const chunk of chunks.values()){chunk.updateMatrixWorld(true);const groups=new Map();
  chunk.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material],single=ms.length===1;
@@ -180,7 +180,7 @@ async function setup(){
  window.assetReport.staticBatches=batches;window.assetReport.embeddedTextures=true;
  buildMap();cull(10,13);
  player=instantiate(assets.male,10,13,1.78,{animate:true});action(player,'idle');player.rotation.y=Math.PI;
- const parked=instantiate(assets.car2,12,8,1.22,{tint:'#ed9aba',rotation:Math.PI});parked.userData.speed=0;parked.userData.dir=-1;traffic.push(parked);
+ const parked=instantiate(assets.retroWedge||assets.car2,12,8,1.22,{tint:'#ed9aba',rotation:Math.PI});parked.userData.speed=0;parked.userData.dir=-1;traffic.push(parked);
  camera.position.set(10,4.2,22);$('loading').remove();window.gameReady=true;window.palmBay={player,traffic,people,buildings,enter,toggleView,toggleMap,keys,zone,viewAt:(x,z,y=22,dx=27,dz=31)=>{player.position.set(x,0,z);overview=true;camera.position.set(x+dx,y+elevation(x,z),z+dz);lastCull=-10;lastShadow=-5;},get mode(){return mode;}};
 }
 function enter(){if(car){player.position.copy(car.position).add(new T.Vector3(2.5,0,0));player.visible=true;car.userData.speed=0;car=null;mode='walk';return;}let n=traffic.filter(p=>p.position.distanceTo(player.position)<7).sort((a,b)=>a.position.distanceTo(player.position)-b.position.distanceTo(player.position))[0];if(n){car=n;player.visible=false;yaw=car.rotation.y===Math.PI?0:Math.PI;mode='drive';vel=0;}}

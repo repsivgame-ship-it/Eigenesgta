@@ -45,4 +45,24 @@ for name in urls:
     doc=json.loads(b[20:20+n])
     for im in doc.get("images",[]):
         assert not im.get("uri") or im["uri"].startswith("data:"), (name,im.get("uri"))
+# Optional high-detail curated models. Only use validated, self-contained files.
+optional={"retroConvertible":"https://cdn.mint.gg/owned-artifacts/dd9f88fff5a312bd3c178a3c6d0b55d4d5360fa4eb7f475a88b96d9d593119ce","retroMuscle":"https://cdn.mint.gg/owned-artifacts/f6a555ca4555e7b8aca7b282054e377830fdbbba1177a02c9d4a7ee0dfb7b013","retroWedge":"https://cdn.mint.gg/owned-artifacts/f0ab800cdf830ed8b9468fac49af78a51de80b274ce2a19d1d143b3223806794","retroClassic":"https://cdn.mint.gg/owned-artifacts/e248a24ecf28ba43b4f8aff566ffa7283516009962078a87569445c130d02446","decoApartment":"https://cdn.mint.gg/owned-artifacts/24aa5a7486e8cb05ebcf73a4b4458ac4a71cf18079bd342b8222380a3417ca5f","decoHouse":"https://cdn.mint.gg/owned-artifacts/c6da96cec0e1c29069db77769f9fb8368ea5fc0e594c861e25a87c95b2733ae7","decoTower":"https://cdn.mint.gg/owned-artifacts/dfd0c5d6dc684b42bf181111962e4f791d7caebd12ac6ec6843167a7b465c888","medVilla":"https://cdn.mint.gg/owned-artifacts/9055f652a78d114ad2b700e65979cc988edf9f68e96235dbb830986099cff3ed","pinkHotel":"https://locations.vinish.dev/miami-beach-deco-drive/art-deco-hotel-with-fin.glb","aquaHotel":"https://locations.vinish.dev/miami-beach-deco-drive/streamline-corner-hotel.glb","yellowHotel":"https://locations.vinish.dev/miami-beach-deco-drive/deco-hotel-with-twin-pylons.glb","lifeGuard":"https://locations.vinish.dev/miami-beach-deco-drive/pastel-lifeguard-tower.glb","beachSet":"https://locations.vinish.dev/miami-beach-deco-drive/beach-umbrella-and-loungers.glb","cafeSet":"https://locations.vinish.dev/miami-beach-deco-drive/sidewalk-cafe-table.glb","classicOpen":"https://locations.vinish.dev/miami-beach-deco-drive/classic-convertible.glb","decoLamp":"https://locations.vinish.dev/miami-beach-deco-drive/deco-street-lamp.glb"}
+def optional_save(pair):
+    name,url=pair
+    try:
+        r=save(name,url)
+        b=(out/(name+".glb")).read_bytes()
+        n=struct.unpack_from("<I",b,12)[0]
+        doc=json.loads(b[20:20+n])
+        assert all(not x.get("uri") or x["uri"].startswith("data:") for x in doc.get("images",[]))
+        r["license"]="CC BY 4.0" if "vinish.dev" in url else "CC0"
+        return r
+    except Exception as e:
+        print("Optional asset unavailable",name,str(e),flush=True)
+        (out/(name+".glb")).unlink(missing_ok=True)
+        return None
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex: added=[x for x in ex.map(optional_save,optional.items()) if x]
+report.extend(added)
+(out/"optional.json").write_text(json.dumps([x["name"] for x in added]))
+(out/"CREDITS.txt").write_text("Palm Bay asset credits\\nKenney and Quaternius: see source URLs in provenance.json.\\nMint models from mint.gg, CC0.\\nMiami Beach Deco Drive by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (repositioned, scaled and recoloured).\\n")
 (out/"provenance.json").write_text(json.dumps(report,indent=2))
