@@ -1,0 +1,65 @@
+name: Three minute Palm Bay gameplay
+on:
+  push:
+    branches: [palm-bay-gameplay-capture]
+    paths: ['palm-bay/gameplay-record.mjs']
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    defaults:
+      run:
+        working-directory: palm-bay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 download-assets.py
+      - run: npm install --no-audit --no-fund three@0.177.0 vite@6.3.5 playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npx vite build --base ./
+      - run: |
+          npx vite preview --host 127.0.0.1 --port 4173 >/tmp/gameplay-vite.log 2>&1 &
+          for i in {1..20}; do curl -fs http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          node gameplay-record.mjs ${{ matrix.part }}
+      - name: Encode footage
+        if: always()
+        run: |
+          mkdir -p output
+          if test -f frames/00000.jpg; then
+            ffmpeg -y -framerate 6 -i frames/%05d.jpg -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -movflags +faststart output/part-${{ matrix.part }}.mp4
+          fi
+          cp report.json output/report-${{ matrix.part }}.json 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gameplay-${{ matrix.part }}
+          path: palm-bay/output/
+  assemble:
+    needs: record
+    runs-on: ubuntu-24.04
+    if: always()
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gameplay-*
+          path: parts
+          merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          mkdir final
+          for i in 0 1 2 3 4 5; do test -f "parts/part-$i.mp4" && echo "file '$PWD/parts/part-$i.mp4'" >> concat.txt; done
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy final/Palm_Bay_Gameplay_3min.mp4
+          cp parts/report-*.json final/ || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: complete-gameplay
+          path: final/
