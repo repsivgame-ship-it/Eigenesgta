@@ -2,7 +2,7 @@ name: Palm Bay real-time gameplay
 on:
   push:
     branches: [palm-bay-gameplay-capture]
-    paths: ['palm-bay/realtime-record.mjs']
+    paths: ['palm-bay/realtime-record.mjs', '.github/workflows/palm-bay-realtime.yml']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,7 @@ jobs:
       - run: python3 download-assets.py
       - run: npm install --no-audit --no-fund three@0.177.0 vite@6.3.5 playwright@1.52.0
       - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: npx vite build --base ./
       - run: |
           npx vite preview --host 127.0.0.1 --port 4173 >/tmp/gameplay-vite.log 2>&1 &
@@ -40,6 +41,7 @@ jobs:
           name: realtime-${{ matrix.part }}
           path: |
             palm-bay/output/part-*.mp4
+            palm-bay/output/part-*.webm
             palm-bay/output/report-*.json
             palm-bay/output/preview-*.png
   assemble:
@@ -51,6 +53,7 @@ jobs:
           pattern: realtime-*
           path: parts
           merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: |
           mkdir final
           for i in 0 1 2; do echo "file '$PWD/parts/part-$i.mp4'" >> concat.txt; done
