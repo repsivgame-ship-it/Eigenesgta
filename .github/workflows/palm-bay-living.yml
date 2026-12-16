@@ -2,7 +2,7 @@ name: Palm Bay living city validation
 on:
   push:
     branches: [palm-bay-gameplay-capture]
-    paths: ['palm-bay/living-check.mjs']
+    paths: ['palm-bay/living-check.mjs', 'palm-bay/src.js', 'palm-bay/world-audio.js', 'palm-bay/seated-pose.js']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --experimental-default-type=module --check src.js && node --experimental-default-type=module --check world-audio.js && node --experimental-default-type=module --check seated-pose.js
       - run: python3 -m py_compile download-assets.py && python3 download-assets.py
       - run: npm install --no-audit --no-fund three@0.177.0 vite@6.3.5 playwright@1.52.0
       - run: npx playwright install --with-deps chromium
