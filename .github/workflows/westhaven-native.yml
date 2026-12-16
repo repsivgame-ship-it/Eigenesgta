@@ -1,0 +1,117 @@
+name: WESTHAVEN standalone Android
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'westhaven-native/**'
+      - '.github/workflows/westhaven-native.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Bundle local game
+        working-directory: westhaven-native
+        run: |
+          set -euxo pipefail
+          npm init -y
+          npm install --no-audit --no-fund three@0.180.0 esbuild@0.25.12 playwright@1.57.0
+          mkdir -p dist
+          cp index.html dist/
+          cp node_modules/three/LICENSE dist/THREE-LICENSE.txt
+          npx esbuild game.js --bundle --format=esm --minify --outfile=dist/game.js
+          du -sh dist
+      - name: Playable browser smoke test
+        working-directory: westhaven-native
+        run: |
+          set -euxo pipefail
+          npx playwright install chromium
+          python3 -m http.server 8190 --bind 127.0.0.1 --directory dist >/tmp/westhaven-http.log 2>&1 &
+          cat > smoke.cjs <<'EOF'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+            const page=await browser.newPage({viewport:{width:900,height:430},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+            const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+            await page.goto('http://127.0.0.1:8190/');
+            await page.waitForFunction(()=>window.__westhaven?.state.frames>1,{},{timeout:60000});
+            await page.locator('#play').tap();
+            await page.waitForFunction(()=>window.__westhaven.state.playing);
+            const before=await page.evaluate(()=>window.__westhaven.state);
+            await page.keyboard.down('KeyW');await page.waitForTimeout(1000);await page.keyboard.up('KeyW');
+            const walk=await page.evaluate(()=>window.__westhaven.state);
+            if(Math.hypot(walk.x-before.x,walk.z-before.z)<.1)throw Error('Walking did not move');
+            await page.locator('#enter').tap();
+            await page.waitForFunction(()=>window.__westhaven.state.mode==='car',{},{timeout:15000});
+            const origin=await page.evaluate(()=>window.__westhaven.state);
+            const gas=await page.locator('#gas').boundingBox();
+            await page.mouse.move(gas.x+gas.width/2,gas.y+gas.height/2);await page.mouse.down();await page.waitForTimeout(2400);await page.mouse.up();
+            const drive=await page.evaluate(()=>window.__westhaven.state);
+            if(Math.hypot(drive.x-origin.x,drive.z-origin.z)<.3)throw Error('Driving did not move');
+            if(errors.length)throw Error(errors.join('\n'));
+            await page.screenshot({path:'westhaven-test.png'});
+            console.log('GAMEPLAY_VERIFIED',JSON.stringify({before,walk,origin,drive,errors}));
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node smoke.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: westhaven-gameplay-test
+          path: westhaven-native/westhaven-test.png
+      - name: Package signed offline APK
+        run: |
+          set -euxo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          BT="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          JAR="$(find "$SDK/platforms" -name android.jar | sort -V | tail -1)"
+          mkdir -p build/classes build/dex build/assets/game
+          cp -r westhaven-native/dist/. build/assets/game/
+          cat > build/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.westhaven.nativecity" android:versionCode="1" android:versionName="0.1">
+            <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+            <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+            <application android:label="WESTHAVEN" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
+              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="sensorLandscape" android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          javac -source 8 -target 8 -classpath "$JAR" -d build/classes westhaven-native/MainActivity.java
+          jar cf build/classes.jar -C build/classes .
+          "$BT/d8" --min-api 26 --lib "$JAR" --output build/dex build/classes.jar
+          "$BT/aapt" package -f -M build/AndroidManifest.xml -I "$JAR" -A build/assets -F build/unsigned.apk
+          (cd build/dex && "$BT/aapt" add ../unsigned.apk classes.dex)
+          "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
+          keytool -genkeypair -keystore build/test.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=WESTHAVEN Prototype" -keyalg RSA -keysize 2048 -validity 3650
+          "$BT/apksigner" sign --ks build/test.keystore --ks-pass pass:android --key-pass pass:android --out build/WESTHAVEN.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose build/WESTHAVEN.apk
+          python3 - <<'PY'
+          import zipfile,pathlib
+          p=pathlib.Path("build/WESTHAVEN.apk")
+          with zipfile.ZipFile(p) as z:
+              for n in ("classes.dex","assets/game/index.html","assets/game/game.js","assets/game/THREE-LICENSE.txt"): assert n in z.namelist(),n
+          assert p.stat().st_size<10000000
+          print("STANDALONE_APK_VERIFIED",p.stat().st_size,"bytes")
+          PY
+      - name: Upload direct APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          TAG="westhaven-native-${GITHUB_RUN_ID}"
+          gh release create "$TAG" build/WESTHAVEN.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "WESTHAVEN Android 0.1" --notes "Independent offline 3D game prototype. Original procedural assets, Three.js MIT. Browser gameplay smoke-tested; physical Android device performance unverified."
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,url,assets
