@@ -51,6 +51,7 @@ optional={"retroConvertible":"https://cdn.mint.gg/owned-artifacts/dd9f88fff5a312
 optional.update({"detailPalm":"https://cdn.mint.gg/owned-artifacts/674232dc7087f438ef178c8493169d4ea69ca17039e5a5aa2f5555c3e1d76ddd","queenPalm":"https://cdn.mint.gg/owned-artifacts/4682af9e4c8de8581ed9ac292632563ecbf0b3f04e4629ed5e7d6473072ed098","bougainvillea":"https://cdn.mint.gg/owned-artifacts/d58ca11e91526095b5950b85b2e0953cea233be7507aae2bbdef47df67b0eece","agaveDetail":"https://cdn.mint.gg/owned-artifacts/e8ed36c61e73e5284f1c2e69e4e26d07dea27fdba5f8fa9f8f801342287e4c33","beachResort":"https://cdn.mint.gg/owned-artifacts/c2e08e7c1b65ac22f471d71215cfbfed9976e38281ea599df27fbaa83e5d2ac4","beachHouse":"https://cdn.mint.gg/owned-artifacts/7ddacfd6601d12400ef7023dcef396556fe79f0822f00b8753fa855024fd3a58"})
 optional.update({"lushPalm":"https://cdn.mint.gg/owned-artifacts/8e3682817ae6257ad8068014018cf68763474c16a1012e605f82f0763c232825","lushPalm2":"https://cdn.mint.gg/owned-artifacts/674232dc7087f438ef178c8493169d4ea69ca17039e5a5aa2f5555c3e1d76ddd","bougainvillea":"https://cdn.mint.gg/owned-artifacts/d58ca11e91526095b5950b85b2e0953cea233be7507aae2bbdef47df67b0eece","agave":"https://cdn.mint.gg/owned-artifacts/e8ed36c61e73e5284f1c2e69e4e26d07dea27fdba5f8fa9f8f801342287e4c33","hibiscusPot":"https://cdn.mint.gg/owned-artifacts/cd049cd622f4b980270c06f2ef6943a54a398e8c8af3fc03534dff8009b101c9","pergola":"https://cdn.mint.gg/owned-artifacts/3be0a1333e5faa4f928346a080ded597e21bb8f733e26955239626a2f29b5383","gazebo":"https://cdn.mint.gg/owned-artifacts/ad754739a1a98d724a23ec75c47a969ca5c5600d7d12ada6dfbfe642e8794ddc","volleyball":"https://cdn.mint.gg/owned-artifacts/5333000c425ca58158dad0c0758d4ca7b09a4cdf0a5041d22e7766e6b8285704","beachResort":"https://cdn.mint.gg/owned-artifacts/c2e08e7c1b65ac22f471d71215cfbfed9976e38281ea599df27fbaa83e5d2ac4","ferris":"https://cdn.mint.gg/owned-artifacts/1802d483b6290b2919f4993294e271b5a7a35c631518f110cda2dfd5df90a3b1","beachHut":"https://cdn.mint.gg/owned-artifacts/3c941403c02334b57e446055362bf8dfcbf39e5793544cb6c53e9323162e9938","streetPlanter":"https://cdn.mint.gg/owned-artifacts/e53e13569b7e58a3e52de6f65c42a6c96dd5b25b02f93baf769edbe01033da6c"})
 optional.update({"coastalPalm":"https://cdn.3dassets.dev/assets/6797/v1/model.glb","coastalPalm2":"https://cdn.3dassets.dev/assets/6796/v1/model.glb","heliconia":"https://cdn.3dassets.dev/assets/6823/v1/model.glb"})
+optional.update({"womanPunk":"https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/Female/Punk.glb","womanWorker":"https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/Female/Worker.glb","womanSuit":"https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/Female/Suit.glb","manPunk":"https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/Male/Punk.glb","manWorker":"https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/Male/Worker.glb","manSuit":"https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/Male/Suit.glb","manFarmer":"https://raw.githubusercontent.com/LuanDucate/Ducz.CharacterCreator/main/public/models/Male/Farmer.glb","infoStall":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/coaster-kit/stall-information.glb","parkBench":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/furniture-kit/benchcushion.glb","tableCloth":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/furniture-kit/tablecrosscloth.glb","cafeChair":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/furniture-kit/chairmodernframecushion.glb","flowersStand":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/coaster-kit/flowers.glb","stopSign":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/city-kit-roads/road-sign-stop.glb","warningSign":"https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs/city-kit-roads/road-sign-warning.glb"})
 def optional_save(pair):
     name,url=pair
     try:
@@ -70,3 +71,33 @@ report.extend(added)
 (out/"optional.json").write_text(json.dumps([x["name"] for x in added]))
 (out/"CREDITS.txt").write_text("Palm Bay asset credits\\nKenney and Quaternius: see source URLs in provenance.json.\\nMint models from mint.gg, CC0.\\nMiami Beach Deco Drive by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 (repositioned, scaled and recoloured).\\n")
 (out/"provenance.json").write_text(json.dumps(report,indent=2))
+
+# Licensed source audio; missing samples have a procedural runtime fallback.
+import io, zipfile, urllib.parse
+audio_dir=out/"audio";audio_dir.mkdir(exist_ok=True)
+sound_files={}
+def audio_pack(url):
+    try:
+        z=zipfile.ZipFile(io.BytesIO(get(url)))
+        candidates=[n for n in z.namelist() if n.lower().endswith((".ogg",".wav")) and "footstep" in n.lower()]
+        if not candidates:candidates=[n for n in z.namelist() if n.lower().endswith((".ogg",".wav")) and "step" in n.lower()]
+        for i,n in enumerate(candidates[:2]):
+            dest="step"+str(i+1)+pathlib.Path(n).suffix.lower();(audio_dir/dest).write_bytes(z.read(n));sound_files["step"+str(i+1)]=dest
+    except Exception as e: print("Footstep pack fallback",e)
+def audio_page(page,key,pattern):
+    try:
+        body=get(page).decode(errors="replace")
+        hits=re.findall(r'href=["\']([^"\']+)["\']',body)
+        for v in hits:
+            if re.search(pattern,v,re.I):
+                url=urllib.parse.urljoin(page,html.unescape(v));buf=get(url)
+                if buf[:4] not in (b"RIFF",b"fLaC",b"OggS"):continue
+                name=key+pathlib.Path(urllib.parse.urlsplit(url).path).suffix.lower()
+                (audio_dir/name).write_bytes(buf);sound_files[key]=name;break
+    except Exception as e: print("Audio fallback",key,e)
+audio_pack("https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip")
+audio_page("https://lpc.opengameart.org/content/racing-car-engine-sound-loops","engine",r"loop_0\.wav(?:\?|$)")
+audio_page("https://lpc.opengameart.org/content/beach-ocean-waves","ocean",r"wave_01[^/]*\.flac(?:\?|$)")
+(audio_dir/"manifest.json").write_text(json.dumps(sound_files))
+with (out/"CREDITS.txt").open("a") as f:f.write("\nAudio: Kenney RPG Audio (CC0), domasx2 Racing car engine sound loops (CC0), jasinski Beach Ocean Waves (CC0); procedural sounds when unavailable.\nhttps://kenney.nl/assets/rpg-audio\nhttps://opengameart.org/content/racing-car-engine-sound-loops\nhttps://opengameart.org/content/beach-ocean-waves\n")
+print("AUDIO",sound_files,flush=True)
